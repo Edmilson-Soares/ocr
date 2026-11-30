@@ -6,11 +6,11 @@ import ocr from "./ocr.fg"
 import image from "fogu:image"
 import fs from "fogu:fs"
 
-fn main() {
+fn main(): (bool, error) {
     print(`foguocr ${ocr.version()?}`)
     if !ocr.ready()? {
         print("baixando os modelos para models/ (~10 MB, uma vez)...")
-        let shown = -1
+        let shown: int = -1
         ocr.download({ onProgress: (ev) => {
             if ev.total == 0 { return nil }
             const pct = int(ev.bytes * 100 / ev.total)
@@ -22,6 +22,7 @@ fn main() {
         } })?
     }
     const engine = ocr.load_engine()?
+    defer engine.close()
 
     // Uma imagem com texto, gerada na hora.
     fs.mkdir("out")
@@ -54,9 +55,8 @@ fn main() {
         print(`${path} (${t.width}x${t.height}, ${len(t.lines)} linhas, ${t.ms} ms):`)
         print(t.text)
     }
-    engine.close()?
     return true, nil
 }
 
-const [_ok, err] = main()
+const _ok, err = main()
 if err != nil { print(`erro: ${err.message}`) }

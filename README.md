@@ -37,7 +37,7 @@ o erro (com a lista de caminhos tentados) volta na primeira chamada que precisar
 | `macos-x64` | `native/macos-x64/libfoguocr.dylib` | incluído |
 | `macos-arm64` | `native/macos-arm64/libfoguocr.dylib` | incluído |
 
-**Instalação** (Fogu 0.8.0+): `fogu add Edmilson-Soares/ocr@^0.2.0`. Os binários de `native/` vão
+**Instalação** (Fogu 0.8.7+): `fogu add Edmilson-Soares/ocr@^0.3.0`. Os binários de `native/` vão
 no repositório git, então a lib já funciona depois de instalada — sem Rust/cargo na máquina.
 
 Ordem de busca: o caminho passado a `load(path)`, a variável `FOGU_OCR_LIB`,
@@ -59,7 +59,7 @@ sh build.sh                  # Linux/macOS/WSL: o sistema atual
 sh build.sh all              # Linux x64/arm64 e macOS x64/arm64 (cargo-zigbuild + zig)
 ```
 
-## Callbacks do fogu:ffi (requer Fogu 0.8.0+)
+## Callbacks do fogu:ffi (requer Fogu 0.8.7+)
 
 A camada nativa usa `ffi.callback` (veja `_native.fg`, igual em todas as libs deste repositório):
 
@@ -75,6 +75,13 @@ A camada nativa usa `ffi.callback` (veja `_native.fg`, igual em todas as libs de
   alocação por chamada), então sondar status/eventos num laço é barato; `fogu .` roda o projeto
   (o script `start` do `fogu.json`); os tipos `int32`, `uint8`, `float64`... valem nas assinaturas.
 <!-- /fogu:plataformas -->
+
+## Tipos (Fogu 0.8.7+)
+
+Desde a 0.3.0 a API do `ocr.fg` tem **anotações de tipo** (`recognize(image: any, options: map = {}): (map?, error)`,
+`Job.wait(timeout: duration | int | nil = -1): (map?, error)`...): o Fogu verifica argumentos e retornos em cada
+chamada e o `fogu check` aponta os erros antes de rodar. Os jobs são fechados com `defer job.close()` em qualquer
+saída, e o código usa a sintaxe nova do 0.8.7 (`const v, err = f()`).
 
 ## Modelos (download)
 

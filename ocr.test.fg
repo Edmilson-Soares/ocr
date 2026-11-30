@@ -18,7 +18,7 @@ test("carrega a lib nativa", (): error => {
 })
 
 test("erros claros sem modelos ou sem imagem", (): error => {
-    const [_e, err] = ocr.load_engine({ dir: "nao-existe" })
+    const _e, err = ocr.load_engine({ dir: "nao-existe" })
     expect(err.message).toContain("não encontrado")
     expect(ocr.ready("nao-existe")?).toBe(false)
     return nil
@@ -72,7 +72,7 @@ withModels("reconhece texto gerado com fogu:image", (): error => {
     expect(done.ok).toBe(true)
     job.close()?
 
-    const [_x, err] = engine.recognize(path.join(dir, "nao.png"))
+    const _x, err = engine.recognize(path.join(dir, "nao.png"))
     expect(err.message).toContain("não encontrada")
     engine.close()?
     fs.removeAll(dir)
