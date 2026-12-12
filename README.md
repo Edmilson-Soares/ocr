@@ -37,7 +37,7 @@ o erro (com a lista de caminhos tentados) volta na primeira chamada que precisar
 | `macos-x64` | `native/macos-x64/libfoguocr.dylib` | incluído |
 | `macos-arm64` | `native/macos-arm64/libfoguocr.dylib` | incluído |
 
-**Instalação** (Fogu 0.8.7+): `fogu add Edmilson-Soares/ocr@^0.3.0`. Os binários de `native/` vão
+**Instalação** (Fogu 0.8.11+): `fogu add Edmilson-Soares/ocr`. Os binários de `native/` vão
 no repositório git, então a lib já funciona depois de instalada — sem Rust/cargo na máquina.
 
 Ordem de busca: o caminho passado a `load(path)`, a variável `FOGU_OCR_LIB`,
@@ -59,7 +59,14 @@ sh build.sh                  # Linux/macOS/WSL: o sistema atual
 sh build.sh all              # Linux x64/arm64 e macOS x64/arm64 (cargo-zigbuild + zig)
 ```
 
-## Callbacks do fogu:ffi (requer Fogu 0.8.7+)
+## Fogu 0.8.11 (versão 0.4.0)
+
+Desde o Fogu 0.8.9, `const` congela o valor e tudo o que ele contém. Por isso:
+
+- Guarde com `let` o que muda por dentro: `let x = new ...`, `let [x, err] = f()`, listas e mapas.
+- A versão 0.3.0 desta lib não carrega no Fogu 0.8.9 ou mais novo. Use a 0.4.0.
+
+## Callbacks do fogu:ffi
 
 A camada nativa usa `ffi.callback` (veja `_native.fg`, igual em todas as libs deste repositório):
 
@@ -133,10 +140,10 @@ fn main() {
     if !ocr.ready()? { ocr.download()? }               // models/ (uma vez)
     print(ocr.text("nota.jpg")?)                        // só o texto, linhas com "\n"
 
-    const r = ocr.recognize("nota.jpg", { words: true })?
+    let r = ocr.recognize("nota.jpg", { words: true })?
     for line in r.lines { print(line.text, line.box) }  // box = [x, y, largura, altura]
 
-    const digits = ocr.load_engine({ allowedChars: "0123456789" })?   // só números
+    let digits = ocr.load_engine({ allowedChars: "0123456789" })?   // só números
     print(digits.text("medidor.png")?)
     return true, nil
 }

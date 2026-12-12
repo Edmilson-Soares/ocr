@@ -15,7 +15,7 @@ import { Native, Pump, ms, mem } from "./_native.fg"
 import json from "fogu:json"
 import time from "fogu:time"
 
-const _native: Native = new Native("ocr", "foguocr", "foc", {
+let _native: Native = new Native("ocr", "foguocr", "foc", {
     foc_version: [["buffer", "i64"], "i64"],
     foc_last_error: [["buffer", "i64"], "i64"],
     foc_set_sink: [["ptr"], "i32"],
@@ -31,7 +31,7 @@ const _native: Native = new Native("ocr", "foguocr", "foc", {
     foc_cancel: [["i64"], "i32"],
     foc_close: [["i64"], "i32"],
 }, "FOGU_OCR_LIB")
-const _f = _native.api
+let _f = _native.api
 
 // No import: reconhece o sistema e a arquitetura e já carrega o binário
 // certo (native/<so>-<arch>/...). Se faltar, o erro volta na primeira chamada.
@@ -69,7 +69,7 @@ export fn models(dir: str = ""): (map?, error) {
 
 // Os modelos já estão baixados?
 export fn ready(dir: str = ""): (bool?, error) {
-    const m = models(dir)?
+    let m = models(dir)?
     return m.ready, nil
 }
 
@@ -97,7 +97,7 @@ export struct Job {
     events(timeoutMs: duration | int = 0, max: int = 64): (list?, error) {
         if this.handle == 0 { return [], nil }
         const h = this.handle
-        const evs = this._pump.wait(ms(timeoutMs),
+        let evs = this._pump.wait(ms(timeoutMs),
             (slice, cb) => _f.foc_dispatch(h, slice, max, cb),
             () => _native.lastError(),
             () => this.handle != 0)?
@@ -113,7 +113,7 @@ export struct Job {
         const limit = ms(timeout)
         const deadline = time.monotonic() + float(limit) / 1000.0
         while this.done == nil {
-            const evs = this.events(200)?
+            let evs = this.events(200)?
             if this.onEvent != nil {
                 for ev in evs { this.onEvent(ev) }
             }
@@ -127,7 +127,7 @@ export struct Job {
     // O evento done se o job já terminou, senão nil (não espera).
     result(): (map?, error) {
         if this.done != nil { return this.done, nil }
-        const s = _native.text((b, n) => _f.foc_result(this.handle, b, n))?
+        let s = _native.text((b, n) => _f.foc_result(this.handle, b, n))?
         if s == "" { return nil, nil }
         this.done = json.parse(s)?
         return this.done, nil
@@ -147,9 +147,9 @@ export struct Job {
 // Roda um job até o fim e devolve o done; em falha devolve o erro.
 fn _runJob(kind: str, handle: int, options: map): (map?, error) {
     if handle < 0 { return nil, _native.lastError() }
-    const job = new Job(handle, kind, options.get("onEvent"))
+    let job = new Job(handle, kind, options.get("onEvent"))
     defer job.close()
-    const done, err = job.wait(options.get("wait") ?? -1)
+    let done, err = job.wait(options.get("wait") ?? -1)
     if err != nil { return nil, err }
     if done.ok != true { return nil, error(`ocr: ${kind}: ${done.get("error") ?? "falhou"}`) }
     return done, nil
@@ -160,14 +160,14 @@ fn _runJob(kind: str, handle: int, options: map): (map?, error) {
 // Devolve { dir, files }.
 export fn download(options: map = {}): (map?, error) {
     load()?
-    const o = {}
+    let o = {}
     if options.has("dir") { o.dir = options.dir }
     if options.has("baseUrl") { o.base_url = options.baseUrl }
     if options.has("force") { o.force = options.force }
-    const timeout = options.get("timeout")
+    let timeout = options.get("timeout")
     if timeout != nil { o.timeout_ms = ms(timeout) }
-    const onProgress = options.get("onProgress")
-    const onEvent = options.get("onEvent")
+    let onProgress = options.get("onProgress")
+    let onEvent = options.get("onEvent")
     return _runJob("download", _f.foc_download(json.stringify(o)), { onEvent: (ev) => {
         if ev["type"] == "progress" && onProgress != nil { onProgress(ev) }
         if onEvent != nil { onEvent(ev) }
@@ -178,10 +178,10 @@ export fn download(options: map = {}): (map?, error) {
 
 // Opções de reconhecimento (camelCase ou snake_case) -> JSON da lib.
 fn _recOpts(options: map): str {
-    const o = {}
-    const scale = options.get("scale")
+    let o = {}
+    let scale = options.get("scale")
     if scale != nil { o.scale = float(scale) }
-    const mw = options.get("maxWidth") ?? options.get("max_width")
+    let mw = options.get("maxWidth") ?? options.get("max_width")
     if mw != nil { o.max_width = mw }
     for k in ["words", "chars", "corners"] {
         if options.has(k) { o[k] = options[k] }
@@ -203,7 +203,7 @@ export struct Engine {
     // arquivo (PNG, JPEG, BMP, GIF, WebP, TIFF), buffer/bytes de uma imagem
     // codificada, ou uma imagem do fogu:image (codificada em PNG).
     start(image: any, options: map = {}): (Job?, error) {
-        const opts = _recOpts(options)
+        let opts = _recOpts(options)
         let handle = 0
         const t = typeof(image)
         if t == "str" {
@@ -230,9 +230,9 @@ export struct Engine {
     //   corners    true: os 4 cantos da caixa rotacionada de cada linha
     //   timeout    espera máxima (padrão: sem limite)
     recognize(image: any, options: map = {}): (map?, error) {
-        const job = this.start(image, options)?
+        let job = this.start(image, options)?
         defer job.close()
-        const done, err = job.wait(options.get("timeout") ?? -1)
+        let done, err = job.wait(options.get("timeout") ?? -1)
         if err != nil { return nil, err }
         if done.ok != true { return nil, error(`ocr: ${done.get("error") ?? "falhou"}`) }
         return done, nil
@@ -240,7 +240,7 @@ export struct Engine {
 
     // Só o texto (linhas separadas por "\n").
     text(image: any, options: map = {}): (str?, error) {
-        const r = this.recognize(image, options)?
+        let r = this.recognize(image, options)?
         return r.text, nil
     }
 
@@ -249,9 +249,9 @@ export struct Engine {
         const m, n = mem(data)
         const handle = _f.foc_recognize_raw(this.handle, m, n, width, height, channels, _recOpts(options))
         if handle < 0 { return nil, _native.lastError() }
-        const job = new Job(handle, "recognize", options.get("onEvent"))
+        let job = new Job(handle, "recognize", options.get("onEvent"))
         defer job.close()
-        const done, err = job.wait(options.get("timeout") ?? -1)
+        let done, err = job.wait(options.get("timeout") ?? -1)
         if err != nil { return nil, err }
         if done.ok != true { return nil, error(`ocr: ${done.get("error") ?? "falhou"}`) }
         return done, nil
@@ -272,14 +272,14 @@ export struct Engine {
 // download (true: baixa os modelos se faltarem).
 export fn load_engine(options: map = {}): (Engine?, error) {
     load()?
-    const o = {}
+    let o = {}
     for k in ["dir", "detection", "recognition", "beam", "alphabet", "debug"] {
         if options.has(k) { o[k] = options[k] }
     }
-    const allowed = options.get("allowedChars") ?? options.get("allowed_chars")
+    let allowed = options.get("allowedChars") ?? options.get("allowed_chars")
     if allowed != nil { o.allowed_chars = allowed }
     if options.get("download") == true {
-        const r = ready(options.get("dir") ?? "")?
+        let r = ready(options.get("dir") ?? "")?
         if !r { download({ dir: options.get("dir") ?? "models", onProgress: options.get("onProgress") })? }
     }
     const handle = _f.foc_load(json.stringify(o))
@@ -295,11 +295,11 @@ export fn engine(options: map = {}): (Engine?, error) {
 
 // Atalhos com o motor padrão.
 export fn recognize(image: any, options: map = {}): (map?, error) {
-    const e = engine(options)?
+    let e = engine(options)?
     return e.recognize(image, options)
 }
 
 export fn text(image: any, options: map = {}): (str?, error) {
-    const e = engine(options)?
+    let e = engine(options)?
     return e.text(image, options)
 }
